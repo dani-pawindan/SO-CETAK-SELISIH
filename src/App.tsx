@@ -6,12 +6,13 @@ import { RiwayatPinModal } from './components/RiwayatPinModal';
 import { ReportData, StockItem, QueryHistoryItem } from './types';
 import { Search, AlertCircle, RefreshCw, Database } from 'lucide-react';
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+
 export default function App() {
-  // Tanggal otomatis mengikuti hari ini (WIB - Waktu Indonesia Barat)
   const getTodayFormatted = () => {
     try {
       const now = new Date();
-      const dateStr = now.toLocaleDateString('en-GB', { timeZone: 'Asia/Jakarta' }); // Format: DD/MM/YYYY
+      const dateStr = now.toLocaleDateString('en-GB', { timeZone: 'Asia/Jakarta' });
       const parts = dateStr.split('/');
       if (parts.length === 3) {
         return `${parts[0]}-${parts[1]}-${parts[2]}`;
@@ -32,27 +33,25 @@ export default function App() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Modals state
   const [selectedItemForDetail, setSelectedItemForDetail] = useState<StockItem | null>(null);
   const [isPinModalOpen, setIsPinModalOpen] = useState<boolean>(false);
 
-  // 24 JAM KEEP-ALIVE HEARTBEAT (Mencegah web & server tertidur / sleep)
   useEffect(() => {
+    if (!API_BASE && window.location.hostname.endsWith('github.io')) {
+      return;
+    }
+
     const keepAlivePing = async () => {
       try {
-        await fetch('/api/health');
-      } catch (e) {
+        await fetch(`${API_BASE}/api/health`);
+      } catch {
         // Abaikan error jaringan sementara
       }
     };
 
-    // Ping pertama kali
     keepAlivePing();
-
-    // Ping setiap 2 menit secara terus-menerus
     const intervalId = setInterval(keepAlivePing, 2 * 60 * 1000);
 
-    // Ping saat tab dibuka kembali
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         keepAlivePing();
@@ -66,7 +65,6 @@ export default function App() {
     };
   }, []);
 
-  // Query history
   const [historyList, setHistoryList] = useState<QueryHistoryItem[]>(() => {
     try {
       const saved = localStorage.getItem('alfa_so_history');
@@ -111,12 +109,19 @@ export default function App() {
       return;
     }
 
+    if (!API_BASE && window.location.hostname.endsWith('github.io')) {
+      setErrorMessage(
+        'Aplikasi berjalan di GitHub Pages (statis) dan belum memiliki URL server API (VITE_API_BASE_URL) untuk endpoint /api/prosentase-so.'
+      );
+      return;
+    }
+
     setIsLoading(true);
     setErrorMessage(null);
 
     try {
       const response = await fetch(
-        `/api/prosentase-so?storeId=${encodeURIComponent(sId)}&dateSo=${encodeURIComponent(dSo)}`
+        `${API_BASE}/api/prosentase-so?storeId=${encodeURIComponent(sId)}&dateSo=${encodeURIComponent(dSo)}`
       );
 
       if (!response.ok) {
@@ -148,7 +153,6 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#f1f5f9] text-slate-800 antialiased font-sans">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        {/* Filter Card */}
         <ReportFilterForm
           storeId={storeId}
           setStoreId={setStoreId}
@@ -159,7 +163,6 @@ export default function App() {
           onOpenPinModal={() => setIsPinModalOpen(true)}
         />
 
-        {/* Error Alert */}
         {errorMessage && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 flex items-start gap-3">
             <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
@@ -179,7 +182,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Loading State Skeleton */}
         {isLoading && (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs space-y-4">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 animate-pulse">
@@ -198,7 +200,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Empty State when no report has been searched yet */}
         {!reportData && !isLoading && (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 py-16 px-6 text-center shadow-2xs">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-[#1a56db]">
@@ -215,7 +216,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Report Output View */}
         {reportData && !isLoading && (
           <ReportView
             data={reportData}
@@ -224,7 +224,6 @@ export default function App() {
         )}
       </div>
 
-      {/* Modals */}
       <MutasiDetailModal
         item={selectedItemForDetail}
         storeId={reportData?.storeId || storeId}
