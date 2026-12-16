@@ -11,9 +11,16 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 app.use(express.json());
 
+
+const ALFA_API_KEY = process.env.ALFA_API_KEY;
+
+if (!ALFA_API_KEY) {
+  throw new Error('ALFA_API_KEY belum diatur di Vercel');
+}
+
 const ALFA_HEADERS = {
-  'Api-Key': 'iVOZX9MLmKrj1L8R23uF1aryMR1vGMXG',
-  'x-api-key': 'iVOZX9MLmKrj1L8R23uF1aryMR1vGMXG',
+  'Api-Key': ALFA_API_KEY,
+  'x-api-key': ALFA_API_KEY,
   'App-Name': 'CEXP-CLOUD',
   'Platform': 'ANDROID',
   'User-Agent':
